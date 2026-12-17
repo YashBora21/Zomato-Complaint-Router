@@ -1,0 +1,274 @@
+@import "tailwindcss";
+@import "./components/arc/foundation.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   IntelliRoute — paper / ink / cobalt
+   A light technical-editorial system: warm paper, near-black ink, one
+   cobalt accent, dashed rules and mono captions. Everything else is a
+   library token: Arc, EvilCharts, mdxcn and ns-ui.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- paper & ink ------------------------------------------------------ */
+  --paper: #f3f0e8;
+  --paper-deep: #eae5d8;
+  --surface: #fbf9f4;
+  --surface-raised: #fffef9;
+  --surface-muted: #efebe0;
+  --ink: #17160f;
+  --ink-soft: #3b382e;
+  --muted-ink: #6b665a;
+  --faint-ink: #989184;
+  --line: #ddd7c9;
+  --line-strong: #c7c0af;
+  --line-dashed: #cbc4b3;
+
+  /* --- accent & status -------------------------------------------------- */
+  --accent: #2342ff;
+  --accent-strong: #1730d6;
+  --accent-soft: #e7eaff;
+  --accent-subtle: rgb(35 66 255 / 0.1);
+  --success: #0e6b47;
+  --success-soft: #ddefe5;
+  --warning: #8a5a00;
+  --warning-soft: #f6ecd6;
+  --danger: #a3231b;
+  --danger-soft: #f8e2df;
+
+  /* --- shadcn / Tailwind surface tokens -------------------------------- */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-deep);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-deep);
+  --muted-foreground: var(--muted-ink);
+  --accent-foreground: #ffffff;
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--accent);
+  --radius: 0.875rem;
+
+  --chart-1: #2342ff;
+  --chart-2: #0e6b47;
+  --chart-3: #9a5b00;
+  --chart-4: #6b665a;
+  --chart-5: #7a4d8f;
+
+  /* --- Arc foundation overrides ---------------------------------------- */
+  --text-secondary: var(--ink-soft);
+  --text-muted: var(--muted-ink);
+  --border-subtle: #e8e3d6;
+  --border-strong: var(--line-strong);
+  --control-on: var(--accent);
+  --control-thumb-on: #ffffff;
+  --control-glyph: #ffffff;
+  --control-track: #d8d1c1;
+  --control-track-hover: #cec6b4;
+  --radius-control: 0.875rem;
+  --radius-panel: 1.25rem;
+  --radius-surface: 1.5rem;
+  --shadow-resting: 0 1px 2px rgb(23 22 15 / 0.04);
+  --shadow-raised:
+    0 1px 2px rgb(23 22 15 / 0.03), 0 12px 32px -18px rgb(23 22 15 / 0.18);
+  --shadow-floating:
+    0 2px 6px rgb(23 22 15 / 0.05), 0 28px 60px -26px rgb(23 22 15 / 0.3);
+
+  /* --- chart series (Arc treemap + EvilCharts) ------------------------- */
+  --series-1: #2342ff;
+  --series-2: #0e6b47;
+  --series-3: #9a5b00;
+  --series-4: #6b665a;
+
+  /* --- mdxcn graph tokens ---------------------------------------------- */
+  --graph-accent: #2342ff;
+  --graph-accent-2: #0e6b47;
+  --graph-accent-3: #9a5b00;
+  --graph-frame: #b7b09f;
+  --graph-muted: #6b665a;
+  --graph-faint: #e1dbcc;
+  --contrast-14: #ece7db;
+  --contrast-23: #d8d1c1;
+  --contrast-45: #8f897b;
+  --contrast-70: #343128;
+
+  /* --- ns-ui tokens ----------------------------------------------------- */
+  --ns-muted: var(--muted-ink);
+  --ns-accent: var(--accent);
+
+  --font-sans:
+    "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:
+    "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas,
+    monospace;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-geist-mono: var(--font-mono);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted-ink: var(--muted-ink);
+  --color-faint-ink: var(--faint-ink);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-graph-accent: var(--graph-accent);
+  --color-graph-accent-2: var(--graph-accent-2);
+  --color-graph-accent-3: var(--graph-accent-3);
+  --color-graph-frame: var(--graph-frame);
+  --color-graph-muted: var(--graph-muted);
+  --color-graph-faint: var(--graph-faint);
+  --color-contrast-14: var(--contrast-14);
+  --color-contrast-23: var(--contrast-23);
+  --color-contrast-45: var(--contrast-45);
+  --color-contrast-70: var(--contrast-70);
+  --color-ns-muted: var(--ns-muted);
+  --color-ns-accent: var(--ns-accent);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+html {
+  background: var(--paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- mdxcn technical frame utilities (theme-driven, no component CSS) --- */
+
+@utility graph-frame {
+  background-image:
+    repeating-linear-gradient(to right, var(--graph-frame) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(to bottom, var(--graph-frame) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(to right, var(--graph-frame) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(to bottom, var(--graph-frame) 0 2px, transparent 2px 7px);
+  background-repeat: repeat-x, repeat-y, repeat-x, repeat-y;
+  background-position: 0 0, 100% 0, 0 100%, 0 0;
+  background-size: 100% 1px, 1px 100%, 100% 1px, 1px 100%;
+}
+
+@utility graph-rule {
+  height: 1px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--graph-frame) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+@utility graph-rule-y {
+  width: 1px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--graph-frame) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

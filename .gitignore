@@ -1,5 +1,5 @@
 # ============================================================================
-# Zomato Complaint Router — root .gitignore
+# IntelliRoute — root .gitignore
 #
 # Architecture: monorepo with two working languages (Python + Node) and
 # two real source trees (backend/, frontend/). One consolidated ignore
@@ -116,10 +116,6 @@ pnpm-debug.log*
 # ----------------------------------------------------------------------------
 # Project-specific
 # ----------------------------------------------------------------------------
-
-# ad-hoc verification scripts written by Hermes into AppData\Local\Temp
-# already live outside the repo, but if anyone moves them here:
-hermes-verify-*.py
 
 # Playwright / browser QA artifacts if added later.
 test-results/

@@ -1,17 +1,19 @@
-# Zomato Complaint Router
 
-A live, traceable complaint-classification service for Zomato-style food
-delivery reviews. Every review is split into atomic complaints and routed
+Readme · MD
+# IntelliRoute
+ 
+A live, traceable complaint-classification engine for streaming customer
+feedback. Every review is split into atomic complaints and routed
 through a five-stage pipeline — **BM25 → Dept FAISS → Sub FAISS →
 Cross-Encoder Rerank → LLM fallback** — with a streaming trace and a
 self-growing knowledge graph rendered in the React UI.
-
+ 
 The bi-encoder stage picks candidates fast; the cross-encoder reranker
 catches the close calls the bi-encoder gets wrong. The LLM is the last
 resort, only invoked when retrieval confidence is genuinely low.
-
+ 
 ## Why this exists
-
+ 
 A pure bi-encoder routes "food was too spicy and not taste good" to
 **Temperature Issue** because lexical overlap (cold/ice/spicy) puts it
 closer to the cold cluster than to the taste cluster. A cross-encoder
@@ -22,44 +24,48 @@ uncertain.
 
 ## Pipeline
 
-```
-              ┌──────────────────────────────────────────────────────┐
-              │                                                      │
-review ───►  │ split   ──►   BM25   ──►   Dept FAISS   ──►  Sub FAISS │
-              │   │         (top-2        (cosine sim         (top-3     │
-              │   │         depts)        vs dept proto)      subs)     │
-              │   ▼                                                      │
-              │             decision = HIGH_CONF? ──► assign, done      │
-              │             |                                              │
-              │             decision = MID_ZONE?                          │
-              │             |                                              │
-              │             ▼                                              │
-              │       Cross-Encoder Rerank (ms-marco-MiniLM-L-6-v2)      │
-              │       softmax over top-3 sub-categories                   │
-              │             |                                              │
-              │       rerank disagrees w/ bi-encoder AND                  │
-              │       rank-1 prob ≥ 0.40  ──► override, assign           │
-              │             |                                              │
-              │             otherwise ──► keep bi-encoder pick, assign    │
-              │                                                          │
-              │  if nothing assigned ──► LLM fallback (qwen)             │
-              │                                                          │
-              └──────────────────────────────────────────────────────┘
-                                      │
-                                      ▼
-                              knowledge_base update
-                              (prototype EMA, FAISS rebuild,
-                               graph add review + sub-category)
+```mermaid
+flowchart TD
+    A[Review] --> B[Split]
+
+    B --> C[BM25<br/>Top-2 Departments]
+
+    C --> D[Department FAISS<br/>Cosine Similarity vs<br/>Department Prototype]
+
+    D --> E[Subcategory FAISS<br/>Top-3 Subcategories]
+
+    E --> F{Decision}
+
+    F -->|HIGH_CONF| G[Assign Subcategory<br/>Done]
+
+    F -->|MID_ZONE| H[Cross-Encoder Rerank<br/>ms-marco-MiniLM-L-6-v2]
+
+    H --> I[Softmax over<br/>Top-3 Subcategories]
+
+    I --> J{Rerank disagrees with<br/>Bi-Encoder AND<br/>Rank-1 Prob ≥ 0.40?}
+
+    J -->|Yes| K[Override Bi-Encoder Pick<br/>Assign]
+    J -->|No| L[Keep Bi-Encoder Pick<br/>Assign]
+
+    F -->|No assignment| M[LLM Fallback<br/>Qwen]
+
+    G --> N[Knowledge Base Update]
+    K --> N
+    L --> N
+    M --> N
+
+    N --> O[Prototype EMA]
+    N --> P[FAISS Rebuild]
+    N --> Q[Graph Add Review<br/>+ Subcategory]
 ```
 
 Each stage records its scores into a `trace["stages"]` list that the
-React `<InferenceTrace />` component renders as a live waterfall.
+React `<TracePanel />` component renders as a live waterfall.
 
 ## Project layout
 
 ```
-classifier/
-├── backend/                          FastAPI — the classification pipeline
+core/                               FastAPI — the classification pipeline
 │   └── app/
 │       ├── main.py                   API endpoints
 │       ├── config.py                 thresholds, departments, model names
@@ -70,31 +76,33 @@ classifier/
 │       ├── pipeline.py               extract_issues, classify_issue_traced
 │       ├── bootstrap.py              builds initial KB from 10 seed reviews
 │       └── __init__.py
-├── frontend/                         React (Vite) — console UI
+├── web/                              React + TypeScript (Vite) — console UI
 │   └── src/
-│       ├── main.jsx
-│       ├── App.jsx
-│       ├── api.js                    fetch wrapper around /api/*
+│       ├── main.tsx
+│       ├── App.tsx
+│       ├── api.ts                    fetch wrapper around /api/*
 │       ├── index.css
 │       └── components/
-│           ├── InferenceTrace.jsx    live BM25 → FAISS → Rerank → LLM trace
-│           ├── KnowledgeGraph.jsx    SVG graph (pentagon + fan per dept)
-│           ├── CategoryPanel.jsx
-│           ├── NodeDetailDrawer.jsx
-│           ├── ResultsSummary.jsx
-│           └── StatsStrip.jsx
+│           ├── graph-flow.tsx        live BM25 → FAISS → Rerank → LLM trace
+│           ├── graph-kpi.tsx         metric cards and distribution charts
+│           └── intelliroute/
+│               ├── TracePanel.tsx    stage-by-stage inference trace
+│               ├── KnowledgePanel.tsx knowledge-map treemap and review table
+│               ├── CategoryIndex.tsx searchable taxonomy
+│               └── NodeDrawer.tsx    department / category detail drawer
 ├── venv/                             Python virtualenv (created in install)
 └── README.md
 ```
 
 ## Install
 
-Requires Python 3.10+ and Node 18+.
+Requires Python 3.11–3.12 (the pinned `numpy==1.26.4` / `faiss-cpu==1.8.0`
+have no Python 3.13 wheels) and Node 18+.
 
 ### 1. Backend
 
 ```bash
-cd backend
+cd core
 python -m venv ../venv                  # creates venv at project root
 # Windows:
 ..\venv\Scripts\activate
@@ -106,18 +114,24 @@ cp .env.example .env                    # paste your GROQ_API_KEY
 uvicorn app.main:app --reload --port 8000
 ```
 
-The first request triggers a one-time `bootstrap()` that builds the
-initial knowledge base from 10 seed reviews via a single Groq call. Both
-embedding models (`bge-small-en-v1.5` ~120MB, `ms-marco-MiniLM-L-6-v2`
-~70MB) are downloaded lazily on first use.
+If you use `uv`, `uv venv --python 3.11 ../venv` creates the 3.11 venv
+without needing a system Python 3.11 install.
 
-You'll need a Groq API key for the LLM stages
-(https://console.groq.com). The `.env` file is git-ignored.
+The first request triggers a one-time `bootstrap()` that builds the
+initial knowledge base from 10 seed reviews via a single Groq call.
+Embeddings and the cross-encoder rerank run **locally** on quantized ONNX
+weights through `fastembed` (`bge-small-en-v1.5` + `ms-marco-MiniLM-L-6-v2`),
+so there is no PyTorch and no embedding API key. The first run downloads
+~150 MB of ONNX weights into the fastembed cache (see `FASTEMBED_CACHE_PATH`);
+after that startup is offline.
+
+You'll need a Groq API key for the LLM stages (https://console.groq.com).
+The `.env` file is git-ignored.
 
 ### 2. Frontend
 
 ```bash
-cd frontend
+cd web
 npm install
 npm run dev
 ```
@@ -128,7 +142,7 @@ on port 8000 (see `vite.config.js`); no CORS configuration needed.
 For a production build:
 
 ```bash
-npm run build                           # outputs to frontend/dist/
+npm run build                           # outputs to web/dist/
 ```
 
 ## API
@@ -162,7 +176,7 @@ Response shape:
       {"stage": "Dept FAISS", "scores": {...}, "winner": "Food", "sim": 0.766},
       {"stage": "Sub FAISS",  "candidates": [...], "winner": "Temperature Issue",
        "sim": 0.709, "decision": "MID_ZONE", "margin": 0.017},
-      {"stage": "Rerank",     "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      {"stage": "Rerank",     "model": "Xenova/ms-marco-MiniLM-L-6-v2",
        "scores": [["Temperature Issue", 0.093], ["Taste & Quality", 0.815],
                   ["Undercooked Food", 0.092]],
        "winner": "Taste & Quality", "bi_encoder_winner": "Temperature Issue",
@@ -176,7 +190,7 @@ Response shape:
 
 ## Configuration
 
-Everything you might want to tune lives in `backend/app/config.py`.
+Everything you might want to tune lives in `core/app/config.py`.
 
 | Constant                  | Default                              | Effect                                                          |
 |---------------------------|--------------------------------------|-----------------------------------------------------------------|
@@ -188,9 +202,10 @@ Everything you might want to tune lives in `backend/app/config.py`.
 | `RERANK_OVERRIDE_PROB`    | `0.40`                               | Min softmax prob for the reranker to override bi-encoder        |
 | `EMA_ALPHA`               | `0.10`                               | Prototype EMA update rate (smaller = more stable prototypes)    |
 | `OUTLIER_THRESHOLD`       | `0.65`                               | Reviews below this similarity to prototype skip prototype update|
-| `EMBEDDING_MODEL`         | `BAAI/bge-small-en-v1.5`             | Bi-encoder (384-dim, ~120MB)                                    |
-| `CROSS_ENCODER_MODEL`     | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Cross-encoder reranker (~70MB, lazy-loaded)                 |
-| `LLM_MODEL`               | `qwen/qwen3.6-27b` (Groq)            | Used for issue splitting + LLM fallback                         |
+| `FASTEMBED_CACHE_DIR`     | unset → `<temp>/fastembed_cache`      | Where the ~150 MB of ONNX weights are cached                    |
+| `EMBEDDING_MODEL`         | `BAAI/bge-small-en-v1.5`             | Bi-encoder, 384-dim, quantized ONNX via fastembed               |
+| `CROSS_ENCODER_MODEL`     | `Xenova/ms-marco-MiniLM-L-6-v2`      | Cross-encoder reranker, ONNX via fastembed (lazy-loaded)        |
+| `LLM_MODEL`               | `qwen/qwen3.8-27b` (Groq)            | Used for issue splitting + LLM fallback                         |
 
 The seed corpus in `INITIAL_REVIEWS` is what the bootstrap LLM call
 classified into the initial sub-categories. To bootstrap from your own
@@ -264,7 +279,4 @@ guard against regressions.
 - Hot reload: `uvicorn app.main:app --reload`
 - Frontend dev server: `npm run dev` (Vite HMR)
 - Frontend prod build: `npm run build` (output in `dist/`)
-- No test suite exists yet — only ad-hoc verification scripts
-  written into `AppData\Local\Temp` after each change. The pattern is
-  documented in the `reranker-mid-zone` skill.
-"# Zomato-Complaint-Router"  git init git add . git commit -m "first commit" git branch -M main git remote add origin https://github.com/YashBora21/Zomato-Complaint-Router.git git push -u origin main
+- No test suite exists yet — only ad-hoc verification scripts.
